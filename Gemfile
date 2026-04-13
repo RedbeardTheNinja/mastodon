@@ -3,6 +3,8 @@
 source 'https://rubygems.org'
 ruby '>= 3.2.0', '< 3.5.0'
 
+gem 'mastodon-custom-feeds', path: '../MastodonCustomFeeds'
+
 gem 'propshaft'
 gem 'puma', '~> 7.0'
 gem 'rails', '~> 8.0'

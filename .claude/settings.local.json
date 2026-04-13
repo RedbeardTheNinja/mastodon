@@ -2,33 +2,55 @@
   "permissions": {
     "allow": [
       "Read(//mnt/c/Users/antyp/IdeaProjects/**)",
-
       "Bash(docker exec:*)",
       "Bash(docker ps:*)",
-
       "Bash(git log:*)",
       "Bash(git diff:*)",
       "Bash(git show:*)",
       "Bash(git status:*)",
       "Bash(git fetch:*)",
       "Bash(git -C \"C:\\Users\\antyp\\IdeaProjects\\mastodon\":*)",
-
       "Bash(ls:*)",
       "Bash(ps aux:*)",
       "Bash(pgrep:*)",
       "Bash(whoami:*)",
       "Bash(id:*)",
       "Bash(sleep:*)",
-
       "Bash(sudo -u mastodon psql -d mastodon_production -c *)",
       "Bash(redis-cli *)",
-
       "Bash(bin/rubocop:*)",
       "Bash(yarn lint:*)",
       "Bash(yarn typecheck:*)",
-
       "Bash(xargs wc:*)",
-      "Bash(xargs grep:*)"
+      "Bash(xargs grep:*)",
+      "Bash(git:*)",
+      "Bash(curl -s http://antypdet-server:9394/metrics)",
+      "Bash(curl -s \"http://antypdet-server:9394/metrics\")",
+      "Bash(docker compose:*)",
+      "Bash(curl -s \"http://localhost:9090/api/v1/targets\")",
+      "WebFetch(domain:joinmastodon.org)",
+      "WebFetch(domain:api.joinmastodon.org)",
+      "Read(//home/mastodon/live/**)",
+      "Bash(journalctl -u mastodon-web --no-pager -n 3)",
+      "Bash(node -e \"console.log\\(Date.now\\(\\)-3600000\\)\")",
+      "Bash(node -e \"console.log\\(Date.now\\(\\)\\)\")",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-sidekiq.service\"}' --data-urlencode start=__CMDSUB_OUTPUT__ --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=5 -o C:/tmp/loki_sidekiq.json)",
+      "Bash(node -e ':*)",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-web.service\"} |= \"Favourite\"' --data-urlencode start=__CMDSUB_OUTPUT__ --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=10 -o C:/tmp/loki_web.json)",
+      "Bash(node -e \"console.log\\(Date.now\\(\\)-86400000\\)\")",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=~\"mastodon-sidekiq.service|mastodon-web.service\"}' --data-urlencode start=__CMDSUB_OUTPUT__ --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=3 -o C:/tmp/loki_any.json)",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-sidekiq.service\"}' --data-urlencode start=0 --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=3 --data-urlencode direction=backward -o C:/tmp/loki_old.json)",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-web.service\"}' --data-urlencode start=0 --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=2 --data-urlencode direction=backward -o C:/tmp/loki_web2.json)",
+      "Bash(curl -s \"http://localhost:3100/loki/api/v1/query?query=count_over_time\\({unit%3D~\\\\\".%2B\\\\\"}[24h]\\)\" -o C:/tmp/loki_count.json)",
+      "Bash(node -e \"const d=JSON.parse\\(require\\('fs'\\).readFileSync\\('C:/tmp/loki_count.json','utf8'\\)\\); console.log\\(JSON.stringify\\(d.data?.result?.slice\\(0,5\\), null, 2\\)\\)\")",
+      "Bash(curl -s \"http://localhost:3100/metrics\")",
+      "Bash(node -e \"console.log\\(Date.now\\(\\)+'000000'\\)\")",
+      "Bash(node -e \"console.log\\(\\(Date.now\\(\\)-3600000\\)+'000000'\\)\")",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-sidekiq.service\"}' --data-urlencode start=__TRACKED_VAR__ --data-urlencode end=__TRACKED_VAR__ --data-urlencode limit=5 --data-urlencode direction=backward -o C:/tmp/loki_ns.json)",
+      "Bash(node -e \"console.log\\(\\(Date.now\\(\\)-86400000\\)+'000000'\\)\")",
+      "Bash(curl -s -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={unit=\"mastodon-sidekiq.service\"} |= \"Signal\"' --data-urlencode start=__CMDSUB_OUTPUT__ --data-urlencode end=__CMDSUB_OUTPUT__ --data-urlencode limit=20)",
+      "Bash(python3 -m json.tool)",
+      "Bash(python3 -c ':*)"
     ]
   }
 }
