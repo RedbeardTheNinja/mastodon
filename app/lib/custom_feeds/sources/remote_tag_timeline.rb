@@ -34,10 +34,17 @@ module CustomFeeds
         response = HTTP.timeout(20).get(url, params: params)
         return FetchResult.new(nil, []) unless response.status.success?
 
-        raw      = JSON.parse(response.body)
-        max_id   = raw.filter_map { |s| s['id'] }.max
-        uris     = raw.filter_map { |s| s['uri'] }
-        statuses = resolve_uris(uris)
+        raw    = JSON.parse(response.body)
+        max_id = raw.filter_map { |s| s['id'] }.max
+        uris   = raw.filter_map { |s| s['uri'] }
+
+        statuses = begin
+          resolve_uris(uris)
+        rescue => e
+          Rails.logger.warn("CustomFeeds::Sources::RemoteTagTimeline resolve failed (#{bucket}): #{e.message}")
+          []
+        end
+
         FetchResult.new(max_id, statuses)
       rescue => e
         Rails.logger.warn("CustomFeeds::Sources::RemoteTagTimeline fetch failed (#{bucket}): #{e.message}")
