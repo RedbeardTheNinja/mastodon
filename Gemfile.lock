@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/RedbeardTheNinja/MastodonCustomFeeds.git
-  revision: ce0dd1a1cc19767359f0e558ec28ea3ec9f5fcbd
+  revision: 749b41766f0c7d8dc34aa46d1f4355cbc1f0374e
   branch: main
   specs:
     mastodon-custom-feeds (0.1.0)
