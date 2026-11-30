@@ -6,6 +6,7 @@ services:
       dockerfile: .devcontainer/Dockerfile
     volumes:
       - ..:/workspaces/mastodon:cached
+      - ../../MastodonCustomFeeds:/workspaces/MastodonCustomFeeds:cached
     environment:
       RAILS_ENV: development
       NODE_ENV: development
@@ -22,6 +23,7 @@ services:
       ES_HOST: es
       ES_PORT: '9200'
       LIBRE_TRANSLATE_ENDPOINT: http://libretranslate:5000
+      KEYBERT_ENDPOINT: http://keybert:8001
       LOCAL_DOMAIN: ${LOCAL_DOMAIN:-localhost:3000}
       VITE_DEV_SERVER_PUBLIC: ${VITE_DEV_SERVER_PUBLIC:-localhost:3036}
     # Overrides default command so things don't shut down after the process ends.
@@ -71,6 +73,15 @@ services:
       memlock:
         soft: -1
         hard: -1
+
+  keybert:
+    build:
+      context: ..
+      dockerfile: keybert-service/Dockerfile
+    restart: unless-stopped
+    networks:
+      - external_network
+      - internal_network
 
   libretranslate:
     image: libretranslate/libretranslate:v1.9.6
