@@ -484,6 +484,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.index ["shortcode", "domain"], name: "index_custom_emojis_on_shortcode_and_domain", unique: true
   end
 
+  create_table "custom_feed_configs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "list_id", null: false
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "pull_cadence_minutes", default: 15, null: false
+    t.datetime "last_pulled_at"
+    t.string "feed_type", default: "standard", null: false
+    t.index ["account_id"], name: "index_custom_feed_configs_on_account_id"
+    t.index ["feed_type"], name: "index_custom_feed_configs_on_feed_type"
+    t.index ["last_pulled_at"], name: "index_custom_feed_configs_on_last_pulled_at"
+    t.index ["list_id"], name: "index_custom_feed_configs_on_list_id", unique: true
+  end
+
+  create_table "custom_feed_pull_cursors", force: :cascade do |t|
+    t.bigint "custom_feed_step_id", null: false
+    t.string "bucket", default: "", null: false
+    t.string "last_fetched_id"
+    t.datetime "last_fetched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["custom_feed_step_id", "bucket"], name: "index_pull_cursors_step_bucket", unique: true
+  end
+
+  create_table "custom_feed_steps", force: :cascade do |t|
+    t.bigint "custom_feed_config_id", null: false
+    t.string "phase", null: false
+    t.string "step_type", null: false
+    t.jsonb "options", default: {}, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["custom_feed_config_id", "phase", "position"], name: "index_custom_feed_steps_on_config_phase_position"
+    t.index ["custom_feed_config_id", "phase", "step_type"], name: "index_custom_feed_steps_unique_type_per_phase", unique: true
+    t.index ["custom_feed_config_id"], name: "index_custom_feed_steps_on_custom_feed_config_id"
+  end
+
   create_table "custom_filter_keywords", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "custom_filter_id", null: false
@@ -1122,6 +1160,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
     t.index ["status_id"], name: "index_quotes_on_status_id", unique: true
   end
 
+  create_table "recommendation_signals", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "signal_type", null: false
+    t.string "entity_id", null: false
+    t.float "weight", default: 0.0, null: false
+    t.integer "observation_count", default: 0, null: false
+    t.datetime "last_observed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "signal_type", "entity_id"], name: "idx_rec_signals_lookup", unique: true
+    t.index ["account_id"], name: "index_recommendation_signals_on_account_id"
+  end
+
   create_table "relationship_severance_events", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "purged", default: false, null: false
@@ -1620,6 +1671,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_145826) do
   add_foreign_key "conversation_mutes", "accounts", name: "fk_225b4212bb", on_delete: :cascade
   add_foreign_key "conversation_mutes", "conversations", on_delete: :cascade
   add_foreign_key "custom_emoji_categories", "custom_emojis", column: "featured_emoji_id", on_delete: :nullify
+  add_foreign_key "custom_feed_pull_cursors", "custom_feed_steps"
+  add_foreign_key "custom_feed_steps", "custom_feed_configs"
   add_foreign_key "custom_filter_keywords", "custom_filters", on_delete: :cascade
   add_foreign_key "custom_filter_statuses", "custom_filters", on_delete: :cascade
   add_foreign_key "custom_filter_statuses", "statuses", on_delete: :cascade

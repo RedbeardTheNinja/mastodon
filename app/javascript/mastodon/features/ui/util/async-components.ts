@@ -265,3 +265,7 @@ export function ListMembers() {
 export function CustomFeedsSettings() {
   return import('../../custom_feeds_settings');
 }
+
+export function CustomFeedsSignals() {
+  return import('../../custom_feeds_signals');
+}
