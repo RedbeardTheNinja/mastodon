@@ -1,0 +1,767 @@
+import { useState, useCallback } from 'react';
+
+import { defineMessages, useIntl, FormattedMessage } from 'react-intl';
+import type { MessageDescriptor } from 'react-intl';
+
+import {
+  createCustomFeed,
+  updateCustomFeed,
+} from 'mastodon/actions/custom_feeds';
+import { createList, fetchLists } from 'mastodon/actions/lists_typed';
+import type {
+  ApiCustomFeedConfigJSON,
+  ApiCustomFeedStepInputJSON,
+  BuiltInCustomFeedPhase,
+  CustomFeedPhase,
+  CustomFeedType,
+} from 'mastodon/api_types/custom_feeds';
+import {
+  SelectField,
+  ToggleField,
+  TextInputField,
+} from 'mastodon/components/form_fields';
+import { LoadingIndicator } from 'mastodon/components/loading_indicator';
+import { getOrderedLists } from 'mastodon/selectors/lists';
+import { useAppDispatch, useAppSelector } from 'mastodon/store';
+
+import { getFeedType, getFeedTypes, getStepDefaults } from '../extensions';
+import type { ExtraPhase } from '../extensions';
+
+import { PhaseSection } from './phase_section';
+import type { StepDraft, StepOption } from './phase_section';
+
+// ---------------------------------------------------------------------------
+// Static message descriptors — required by React Intl babel plugin
+// ---------------------------------------------------------------------------
+
+const messages = defineMessages({
+  listPlaceholder: {
+    id: 'custom_feeds.form.list_placeholder',
+    defaultMessage: 'Select a list…',
+  },
+  newListName: {
+    id: 'custom_feeds.form.new_list_name',
+    defaultMessage: 'New list name',
+  },
+  newListNamePlaceholder: {
+    id: 'custom_feeds.form.new_list_name_placeholder',
+    defaultMessage: 'e.g. My Custom Feed',
+  },
+  createNewList: {
+    id: 'custom_feeds.form.create_new_list',
+    defaultMessage: 'Create new list instead',
+  },
+  useExistingList: {
+    id: 'custom_feeds.form.use_existing_list',
+    defaultMessage: 'Use an existing list instead',
+  },
+  feedTypeLabel: {
+    id: 'custom_feeds.form.feed_type',
+    defaultMessage: 'Feed type',
+  },
+  feedTypeStandard: {
+    id: 'custom_feeds.form.feed_type_standard',
+    defaultMessage: 'Standard — filter and push posts directly',
+  },
+  save: { id: 'custom_feeds.form.save', defaultMessage: 'Save' },
+  cancel: { id: 'custom_feeds.form.cancel', defaultMessage: 'Cancel' },
+  enabledLabel: {
+    id: 'custom_feeds.form.enabled',
+    defaultMessage: 'Feed enabled',
+  },
+  enabledHint: {
+    id: 'custom_feeds.form.enabled_hint',
+    defaultMessage: 'Disable to pause this feed without deleting it.',
+  },
+  pullCadenceLabel: {
+    id: 'custom_feeds.form.pull_cadence',
+    defaultMessage: 'Refresh interval',
+  },
+  pullCadenceHint: {
+    id: 'custom_feeds.form.pull_cadence_hint',
+    defaultMessage: 'How often to fetch new posts from remote sources.',
+  },
+  // Phase labels
+  sourcePhase: {
+    id: 'custom_feeds.form.source',
+    defaultMessage: 'Post sources',
+  },
+  filterPhase: { id: 'custom_feeds.form.filter', defaultMessage: 'Filters' },
+  removalPhase: {
+    id: 'custom_feeds.form.removal_strategy',
+    defaultMessage: 'Removal strategy',
+  },
+  overflowPhase: {
+    id: 'custom_feeds.form.overflow_strategy',
+    defaultMessage: 'When feed is full',
+  },
+  // Add-step labels
+  addSource: {
+    id: 'custom_feeds.phase.source.add',
+    defaultMessage: 'Add source…',
+  },
+  addFilter: {
+    id: 'custom_feeds.phase.filter.add',
+    defaultMessage: 'Add filter…',
+  },
+  addRemoval: {
+    id: 'custom_feeds.phase.removal_strategy.add',
+    defaultMessage: 'Add removal rule…',
+  },
+  addOverflow: {
+    id: 'custom_feeds.phase.overflow_strategy.add',
+    defaultMessage: 'Set overflow rule…',
+  },
+});
+
+const stepLabels = defineMessages({
+  followedPosts: {
+    id: 'custom_feeds.sources.followed_posts',
+    defaultMessage: 'Followed accounts (home feed)',
+  },
+  remoteTagTimeline: {
+    id: 'custom_feeds.sources.remote_tag_timeline',
+    defaultMessage: 'Remote server — tag timeline',
+  },
+  remotePublicTimeline: {
+    id: 'custom_feeds.sources.remote_public_timeline',
+    defaultMessage: 'Remote server — public timeline',
+  },
+  homeFilters: {
+    id: 'custom_feeds.filters.home_filters',
+    defaultMessage: 'Hide blocked and muted accounts',
+  },
+  interactedPosts: {
+    id: 'custom_feeds.filters.interacted_posts',
+    defaultMessage: 'Hide already-interacted posts',
+  },
+  friendsLiked: {
+    id: 'custom_feeds.filters.friends_liked',
+    defaultMessage: 'Only posts liked by people you follow',
+  },
+  blockedTags: {
+    id: 'custom_feeds.filters.blocked_tags',
+    defaultMessage: 'Block by tag',
+  },
+  followedAccounts: {
+    id: 'custom_feeds.filters.followed_accounts',
+    defaultMessage: 'Hide posts from followed accounts',
+  },
+  onInteraction: {
+    id: 'custom_feeds.removal_strategies.on_interaction',
+    defaultMessage: 'Remove on interaction (favourite, boost, or reply)',
+  },
+  timeBased: {
+    id: 'custom_feeds.removal_strategies.time_based',
+    defaultMessage: 'Remove after a set time',
+  },
+  oldestFirst: {
+    id: 'custom_feeds.overflow.oldest_first',
+    defaultMessage: 'Remove oldest posts first',
+  },
+  noOverflow: {
+    id: 'custom_feeds.overflow.no_overflow',
+    defaultMessage: 'Stop adding new posts when full',
+  },
+});
+
+const cadenceLabels = defineMessages({
+  cadence5: { id: 'custom_feeds.cadence.5', defaultMessage: 'Every 5 minutes' },
+  cadence15: {
+    id: 'custom_feeds.cadence.15',
+    defaultMessage: 'Every 15 minutes',
+  },
+  cadence30: {
+    id: 'custom_feeds.cadence.30',
+    defaultMessage: 'Every 30 minutes',
+  },
+  cadence60: { id: 'custom_feeds.cadence.60', defaultMessage: 'Every hour' },
+  cadence120: {
+    id: 'custom_feeds.cadence.120',
+    defaultMessage: 'Every 2 hours',
+  },
+  cadence360: {
+    id: 'custom_feeds.cadence.360',
+    defaultMessage: 'Every 6 hours',
+  },
+});
+
+const CADENCE_OPTIONS = [
+  { value: '5', label: cadenceLabels.cadence5 },
+  { value: '15', label: cadenceLabels.cadence15 },
+  { value: '30', label: cadenceLabels.cadence30 },
+  { value: '60', label: cadenceLabels.cadence60 },
+  { value: '120', label: cadenceLabels.cadence120 },
+  { value: '360', label: cadenceLabels.cadence360 },
+];
+
+const PHASE_OPTIONS: Record<BuiltInCustomFeedPhase, StepOption[]> = {
+  source: [
+    { value: 'followed_posts', label: stepLabels.followedPosts },
+    { value: 'remote_tag_timeline', label: stepLabels.remoteTagTimeline },
+    { value: 'remote_public_timeline', label: stepLabels.remotePublicTimeline },
+  ],
+  filter: [
+    { value: 'home_filters', label: stepLabels.homeFilters },
+    { value: 'interacted_posts', label: stepLabels.interactedPosts },
+    { value: 'friends_liked', label: stepLabels.friendsLiked },
+    { value: 'blocked_tags', label: stepLabels.blockedTags },
+    { value: 'followed_accounts', label: stepLabels.followedAccounts },
+  ],
+  removal_strategy: [
+    { value: 'on_interaction', label: stepLabels.onInteraction },
+    { value: 'time_based', label: stepLabels.timeBased },
+  ],
+  overflow_strategy: [
+    { value: 'oldest_first', label: stepLabels.oldestFirst },
+    { value: 'no_overflow', label: stepLabels.noOverflow },
+  ],
+};
+
+const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
+  remote_tag_timeline: {
+    tags: [''],
+    domains: [''],
+    limit_per_run: 40,
+  },
+  remote_public_timeline: {
+    sources: [{ domain: '', local_only: true }],
+    limit_per_run: 40,
+  },
+  friends_liked: { min_interactions: 1 },
+  blocked_tags: { tags: [''] },
+  on_interaction: { delay_seconds: 5 },
+  time_based: { duration_minutes: 60 },
+};
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function stepsFor(
+  config: ApiCustomFeedConfigJSON | undefined,
+  phase: CustomFeedPhase,
+): StepDraft[] {
+  return (config?.steps ?? [])
+    .filter((s) => s.phase === phase)
+    .sort((a, b) => a.position - b.position)
+    .map((s) => ({ key: s.id, step_type: s.step_type, options: s.options }));
+}
+
+const BUILT_IN_PHASES = new Set<string>([
+  'source',
+  'filter',
+  'removal_strategy',
+  'overflow_strategy',
+]);
+
+// Drafts for phases contributed by registered feed types, keyed by phase.
+function extraStepsFor(
+  config: ApiCustomFeedConfigJSON | undefined,
+): Record<string, StepDraft[]> {
+  const result: Record<string, StepDraft[]> = {};
+  const steps = [...(config?.steps ?? [])].sort(
+    (a, b) => a.position - b.position,
+  );
+  for (const step of steps) {
+    if (BUILT_IN_PHASES.has(step.phase)) continue;
+    const drafts = (result[step.phase] ??= []);
+    drafts.push({
+      key: step.id,
+      step_type: step.step_type,
+      options: step.options,
+    });
+  }
+  return result;
+}
+
+function defaultOptionsFor(stepType: string): Record<string, unknown> {
+  return DEFAULT_OPTIONS[stepType] ?? getStepDefaults(stepType) ?? {};
+}
+
+const PULL_SOURCE_TYPES = new Set([
+  'remote_tag_timeline',
+  'remote_public_timeline',
+]);
+
+function hasPullSources(drafts: StepDraft[]): boolean {
+  return drafts.some((d) => PULL_SOURCE_TYPES.has(d.step_type));
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+interface Props {
+  config?: ApiCustomFeedConfigJSON;
+  onClose: () => void;
+}
+
+export const CustomFeedForm: React.FC<Props> = ({ config, onClose }) => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const lists = useAppSelector((state) => getOrderedLists(state));
+
+  const [listId, setListId] = useState(config?.list_id ?? '');
+  const [newListName, setNewListName] = useState('');
+  const [creatingList, setCreatingList] = useState(false);
+  const [enabled, setEnabled] = useState(config?.enabled ?? true);
+  const [cadence, setCadence] = useState(
+    String(config?.pull_cadence_minutes ?? 15),
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [feedType, setFeedType] = useState<CustomFeedType>(
+    config?.feed_type ?? 'standard',
+  );
+  const [extraDrafts, setExtraDrafts] = useState<Record<string, StepDraft[]>>(
+    () => extraStepsFor(config),
+  );
+
+  const feedTypeExtensions = getFeedTypes();
+  const activeFeedType = getFeedType(feedType);
+  const extraPhases = activeFeedType?.phases;
+
+  const [sourceDrafts, setSourceDrafts] = useState<StepDraft[]>(() =>
+    stepsFor(config, 'source'),
+  );
+  const [filterDrafts, setFilterDrafts] = useState<StepDraft[]>(() =>
+    config
+      ? stepsFor(config, 'filter')
+      : [
+          {
+            key: 'home_filters_default',
+            step_type: 'home_filters',
+            options: {},
+          },
+        ],
+  );
+  const [removalDrafts, setRemovalDrafts] = useState<StepDraft[]>(() =>
+    stepsFor(config, 'removal_strategy'),
+  );
+  const [overflowDrafts, setOverflowDrafts] = useState<StepDraft[]>(() =>
+    stepsFor(config, 'overflow_strategy'),
+  );
+
+  const handleExtraDraftsChange = useCallback(
+    (phase: string, update: (prev: StepDraft[]) => StepDraft[]) => {
+      setExtraDrafts((prev) => ({
+        ...prev,
+        [phase]: update(prev[phase] ?? []),
+      }));
+    },
+    [],
+  );
+
+  const buildSteps = useCallback((): ApiCustomFeedStepInputJSON[] => {
+    const allDrafts: { phase: CustomFeedPhase; drafts: StepDraft[] }[] = [
+      { phase: 'source', drafts: sourceDrafts },
+      { phase: 'filter', drafts: filterDrafts },
+      ...(extraPhases ?? []).map(({ phase }) => ({
+        phase,
+        drafts: extraDrafts[phase] ?? [],
+      })),
+      { phase: 'removal_strategy', drafts: removalDrafts },
+      { phase: 'overflow_strategy', drafts: overflowDrafts },
+    ];
+
+    return allDrafts.flatMap(({ phase, drafts }) =>
+      drafts.map((d, position) => ({
+        phase,
+        step_type: d.step_type,
+        position,
+        options: d.options,
+      })),
+    );
+  }, [
+    sourceDrafts,
+    filterDrafts,
+    extraPhases,
+    extraDrafts,
+    removalDrafts,
+    overflowDrafts,
+  ]);
+
+  const handleSubmit = useCallback<React.SubmitEventHandler<HTMLFormElement>>(
+    (e) => {
+      e.preventDefault();
+      setSubmitting(true);
+
+      const doSubmit = async () => {
+        try {
+          if (config) {
+            await dispatch(
+              updateCustomFeed({
+                id: config.id,
+                feed_type: feedType,
+                enabled,
+                pull_cadence_minutes: parseInt(cadence, 10),
+                steps: buildSteps(),
+              }),
+            );
+          } else {
+            let resolvedListId = listId;
+
+            if (creatingList) {
+              const result = await dispatch(
+                createList({ title: newListName.trim() }),
+              );
+              const newList = (
+                result as unknown as { payload?: { id?: string } }
+              ).payload;
+              if (!newList?.id) throw new Error('Failed to create list');
+              resolvedListId = newList.id;
+              void dispatch(fetchLists());
+            }
+
+            await dispatch(
+              createCustomFeed({
+                listId: resolvedListId,
+                feedType,
+                pullCadenceMinutes: parseInt(cadence, 10),
+                steps: buildSteps(),
+              }),
+            );
+            if (!creatingList) void dispatch(fetchLists());
+          }
+          onClose();
+        } finally {
+          setSubmitting(false);
+        }
+      };
+
+      void doSubmit();
+    },
+    [
+      dispatch,
+      config,
+      listId,
+      newListName,
+      creatingList,
+      feedType,
+      enabled,
+      cadence,
+      buildSteps,
+      onClose,
+    ],
+  );
+
+  const handleToggleCreatingList = useCallback(() => {
+    setCreatingList((prev) => !prev);
+    setListId('');
+    setNewListName('');
+  }, []);
+
+  const configuredListIds = useAppSelector((state) =>
+    [
+      ...(
+        state as unknown as {
+          customFeeds: {
+            valueSeq: () => Iterable<ApiCustomFeedConfigJSON | null>;
+          };
+        }
+      ).customFeeds.valueSeq(),
+    ]
+      .filter((c): c is ApiCustomFeedConfigJSON => c !== null)
+      .map((c) => c.list_id),
+  );
+
+  const availableLists = lists.filter(
+    (list) =>
+      !configuredListIds.includes(list.id) || list.id === config?.list_id,
+  );
+
+  const showCadence = hasPullSources(sourceDrafts);
+
+  const handleNewListNameChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setNewListName(e.target.value);
+    },
+    [],
+  );
+
+  const handleListIdChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setListId(e.target.value);
+    },
+    [],
+  );
+
+  const handleCadenceChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setCadence(e.target.value);
+    },
+    [],
+  );
+
+  const handleFeedTypeChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setFeedType(e.target.value);
+    },
+    [],
+  );
+
+  const renderExtraPhases = (placement: ExtraPhase['placement']) =>
+    (extraPhases ?? [])
+      .filter((p) => p.placement === placement)
+      .map((p) => (
+        <ExtraPhaseSection
+          key={p.phase}
+          phase={p}
+          drafts={extraDrafts[p.phase] ?? []}
+          onChange={handleExtraDraftsChange}
+        />
+      ));
+
+  const handleEnabledChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setEnabled(e.target.checked);
+    },
+    [],
+  );
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className='simple_form app-form custom-feed-form'
+    >
+      {!config && (
+        <div className='fields-group'>
+          {creatingList ? (
+            <TextInputField
+              id='cf-new-list-name'
+              label={intl.formatMessage(messages.newListName)}
+              placeholder={intl.formatMessage(messages.newListNamePlaceholder)}
+              value={newListName}
+              onChange={handleNewListNameChange}
+              required
+            />
+          ) : (
+            <SelectField
+              id='cf-list-id'
+              label={
+                <FormattedMessage
+                  id='custom_feeds.form.list'
+                  defaultMessage='List to use as source'
+                />
+              }
+              value={listId}
+              onChange={handleListIdChange}
+              required
+            >
+              <option value=''>
+                {intl.formatMessage(messages.listPlaceholder)}
+              </option>
+              {availableLists.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.title}
+                </option>
+              ))}
+            </SelectField>
+          )}
+
+          <button
+            type='button'
+            className='custom-feed-form__toggle-list-mode'
+            onClick={handleToggleCreatingList}
+          >
+            {creatingList
+              ? intl.formatMessage(messages.useExistingList)
+              : intl.formatMessage(messages.createNewList)}
+          </button>
+        </div>
+      )}
+
+      {feedTypeExtensions.length > 0 && (
+        <div className='fields-group'>
+          <SelectField
+            id='cf-feed-type'
+            label={intl.formatMessage(messages.feedTypeLabel)}
+            value={feedType}
+            onChange={handleFeedTypeChange}
+          >
+            <option value='standard'>
+              {intl.formatMessage(messages.feedTypeStandard)}
+            </option>
+            {feedTypeExtensions.map((t) => (
+              <option key={t.value} value={t.value}>
+                {intl.formatMessage(t.label)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
+
+      <DraftPhaseSection
+        label={messages.sourcePhase}
+        addLabel={messages.addSource}
+        stepTypes={PHASE_OPTIONS.source}
+        drafts={sourceDrafts}
+        onUpdate={setSourceDrafts}
+      />
+
+      {renderExtraPhases('before_filters')}
+
+      <DraftPhaseSection
+        label={activeFeedType?.filterPhaseLabel ?? messages.filterPhase}
+        addLabel={activeFeedType?.filterAddLabel ?? messages.addFilter}
+        stepTypes={PHASE_OPTIONS.filter}
+        drafts={filterDrafts}
+        onUpdate={setFilterDrafts}
+      />
+
+      {renderExtraPhases('after_filters')}
+
+      <DraftPhaseSection
+        label={messages.removalPhase}
+        addLabel={messages.addRemoval}
+        stepTypes={PHASE_OPTIONS.removal_strategy}
+        drafts={removalDrafts}
+        onUpdate={setRemovalDrafts}
+      />
+
+      <DraftPhaseSection
+        label={messages.overflowPhase}
+        addLabel={messages.addOverflow}
+        stepTypes={PHASE_OPTIONS.overflow_strategy}
+        drafts={overflowDrafts}
+        onUpdate={setOverflowDrafts}
+      />
+
+      {showCadence && (
+        <div className='fields-group'>
+          <SelectField
+            id='cf-cadence'
+            label={intl.formatMessage(messages.pullCadenceLabel)}
+            hint={intl.formatMessage(messages.pullCadenceHint)}
+            value={cadence}
+            onChange={handleCadenceChange}
+          >
+            {CADENCE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {intl.formatMessage(opt.label)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
+
+      {config && (
+        <div className='fields-group'>
+          <ToggleField
+            id='cf-enabled'
+            label={intl.formatMessage(messages.enabledLabel)}
+            hint={intl.formatMessage(messages.enabledHint)}
+            checked={enabled}
+            onChange={handleEnabledChange}
+          />
+        </div>
+      )}
+
+      <div className='actions'>
+        <button
+          type='submit'
+          className='button'
+          disabled={
+            submitting ||
+            (!config && (creatingList ? !newListName.trim() : !listId))
+          }
+        >
+          {submitting ? (
+            <LoadingIndicator />
+          ) : (
+            intl.formatMessage(messages.save)
+          )}
+        </button>
+
+        <button
+          type='button'
+          className='button button-secondary'
+          onClick={onClose}
+          disabled={submitting}
+        >
+          {intl.formatMessage(messages.cancel)}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+type DraftsUpdate = (update: (prev: StepDraft[]) => StepDraft[]) => void;
+
+// Edits the step drafts of one pipeline phase.
+const DraftPhaseSection: React.FC<{
+  label: MessageDescriptor;
+  addLabel: MessageDescriptor;
+  stepTypes: StepOption[];
+  maxSteps?: number;
+  drafts: StepDraft[];
+  onUpdate: DraftsUpdate;
+}> = ({ label, addLabel, stepTypes, maxSteps, drafts, onUpdate }) => {
+  const handleAdd = useCallback(
+    (stepType: string) => {
+      onUpdate((prev) => [
+        ...prev,
+        {
+          key: `${stepType}_new_${Date.now()}`,
+          step_type: stepType,
+          options: defaultOptionsFor(stepType),
+        },
+      ]);
+    },
+    [onUpdate],
+  );
+
+  const handleRemove = useCallback(
+    (key: string) => {
+      onUpdate((prev) => prev.filter((d) => d.key !== key));
+    },
+    [onUpdate],
+  );
+
+  const handleOptionsChange = useCallback(
+    (key: string, options: Record<string, unknown>) => {
+      onUpdate((prev) =>
+        prev.map((d) => (d.key === key ? { ...d, options } : d)),
+      );
+    },
+    [onUpdate],
+  );
+
+  return (
+    <PhaseSection
+      phaseLabel={label}
+      addLabel={addLabel}
+      drafts={drafts}
+      availableOptions={stepTypes}
+      maxSteps={maxSteps}
+      onAdd={handleAdd}
+      onRemove={handleRemove}
+      onOptionsChange={handleOptionsChange}
+    />
+  );
+};
+
+// A pipeline phase contributed by a registered feed type (see extensions.ts).
+const ExtraPhaseSection: React.FC<{
+  phase: ExtraPhase;
+  drafts: StepDraft[];
+  onChange: (phase: string, update: (prev: StepDraft[]) => StepDraft[]) => void;
+}> = ({ phase, drafts, onChange }) => {
+  const handleUpdate = useCallback<DraftsUpdate>(
+    (update) => {
+      onChange(phase.phase, update);
+    },
+    [onChange, phase.phase],
+  );
+
+  return (
+    <DraftPhaseSection
+      label={phase.label}
+      addLabel={phase.addLabel}
+      stepTypes={phase.stepTypes}
+      maxSteps={phase.maxSteps}
+      drafts={drafts}
+      onUpdate={handleUpdate}
+    />
+  );
+};

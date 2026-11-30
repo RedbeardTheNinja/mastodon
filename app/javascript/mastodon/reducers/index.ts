@@ -11,6 +11,7 @@ import announcements from './announcements';
 import { composeReducer } from './compose';
 import { contextsReducer } from './contexts';
 import conversations from './conversations';
+import { customFeedsReducer } from './custom_feeds';
 import { dropdownMenuReducer } from './dropdown_menu';
 import filters from './filters';
 import height_cache from './height_cache';
@@ -67,6 +68,7 @@ const reducers = {
   notificationGroups: notificationGroupsReducer,
   height_cache,
   lists: listsReducer,
+  customFeeds: customFeedsReducer,
   followedTags: followedTagsReducer,
   filters,
   conversations,

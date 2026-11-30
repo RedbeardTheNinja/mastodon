@@ -261,3 +261,7 @@ export function ListEdit() {
 export function ListMembers() {
   return import('../../lists/members');
 }
+
+export function CustomFeedsSettings() {
+  return import('../../custom_feeds_settings');
+}

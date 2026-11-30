@@ -9,6 +9,7 @@ import {
   ShieldStarIcon,
   CompassIcon,
   MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
   UserPlusIcon,
 } from '@phosphor-icons/react';
 
@@ -181,6 +182,16 @@ const ExpandedNavigationPanel: React.FC<NavigationPanelProps> = ({
                 <FormattedMessage
                   id='tabs_bar.create_custom_feed'
                   defaultMessage='Create Feed'
+                />
+              </NavigationLink>
+              <NavigationLink
+                key='settings'
+                to='/custom_feeds'
+                icon={SlidersHorizontalIcon}
+              >
+                <FormattedMessage
+                  id='navigation_bar.custom_feeds'
+                  defaultMessage='Feed Settings'
                 />
               </NavigationLink>
               {customFeeds.map((feed) => (
