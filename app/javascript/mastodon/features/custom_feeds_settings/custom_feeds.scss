@@ -1,0 +1,383 @@
+// Styles for the custom feeds settings UI. Imported by index.tsx so no
+// change to Mastodon's stylesheets is needed.
+
+.phase-section {
+  border-bottom: 1px solid var(--color-border-primary);
+  padding: 12px 16px;
+
+  &__heading {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary);
+    margin-bottom: 8px;
+  }
+
+  &__step {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+
+  &__step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+  }
+
+  &__step-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  &__add {
+    margin-top: 6px;
+  }
+
+  &__add-select {
+    appearance: none;
+    color-scheme: inherit;
+    background: var(--color-bg-primary);
+    border: 1px dashed var(--color-border-primary);
+    border-radius: 6px;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    padding: 6px 10px;
+    width: 100%;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--color-border-active);
+      color: var(--color-text-primary);
+    }
+  }
+
+  &__empty {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.step-options {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--color-border-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__sep {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+  }
+
+  &__source-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 13px;
+    background: var(--color-bg-primary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    color-scheme: inherit;
+
+    &::placeholder {
+      color: var(--color-text-tertiary);
+    }
+
+    &--short {
+      flex: 1;
+      min-width: 60px;
+      text-align: right;
+    }
+  }
+
+  &__select {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 13px;
+    background: var(--color-bg-primary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    color-scheme: inherit;
+    cursor: pointer;
+  }
+
+  &__local-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  &__number {
+    width: 70px;
+    padding: 5px 8px;
+    font-size: 13px;
+    background: var(--color-bg-primary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    color-scheme: inherit;
+    text-align: right;
+  }
+
+  &__field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    label {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__add-btn {
+    background: none;
+    border: none;
+    padding: 2px 0;
+    font-size: 13px;
+    color: var(--color-accent);
+    cursor: pointer;
+    text-align: start;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.server-domain-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  &__trigger {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 13px;
+    background: var(--color-bg-primary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 4px;
+    color: var(--color-text-primary);
+    cursor: pointer;
+    text-align: start;
+
+    &:hover {
+      border-color: var(--color-border-active);
+    }
+  }
+
+  &__placeholder {
+    color: var(--color-text-tertiary);
+  }
+
+  &__selected {
+    color: var(--color-text-primary);
+  }
+
+  &__warning {
+    display: block;
+    font-size: 11px;
+    color: var(--color-warning, #f4a62a);
+    margin-top: 2px;
+  }
+
+  &__dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 100;
+    width: max(100%, 260px);
+    background: var(--color-bg-primary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+    overflow: hidden;
+  }
+
+  &__filter {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: var(--color-bg-secondary);
+    border: none;
+    border-bottom: 1px solid var(--color-border-primary);
+    color: var(--color-text-primary);
+    color-scheme: inherit;
+
+    &::placeholder {
+      color: var(--color-text-tertiary);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  &__option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+
+    &:hover,
+    &--selected {
+      background: var(--color-bg-secondary);
+    }
+  }
+
+  &__option-domain {
+    font-size: 13px;
+    color: var(--color-text-primary);
+  }
+
+  &__option-category {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    flex-shrink: 0;
+  }
+
+  &__no-results {
+    padding: 6px 10px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  &__manual-option {
+    padding: 6px 10px;
+    font-size: 13px;
+    color: var(--color-accent);
+    cursor: pointer;
+    border-top: 1px solid var(--color-border-primary);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &--manual {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__back {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 12px;
+    color: var(--color-accent);
+    cursor: pointer;
+    text-align: start;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.custom-feed-card {
+  &--editing {
+    border-bottom: 1px solid var(--color-border-primary);
+
+    &__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    padding-inline-end: 4px;
+  }
+
+  &__disabled-badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border-primary);
+    border-radius: 4px;
+    padding: 1px 6px;
+    line-height: 1.6;
+  }
+}
+
+.custom-feed-new {
+  border-bottom: 1px solid var(--color-border-primary);
+}
+
+.custom-feed-form__toggle-list-mode {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--color-accent);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--color-accent-hover, var(--color-accent));
+  }
+}
+
+// Native selects follow the active theme, so dropdowns render dark in dark mode.
+.custom-feed-form,
+.phase-section,
+.step-options {
+  select {
+    color-scheme: inherit;
+  }
+}

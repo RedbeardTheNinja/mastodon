@@ -1,4 +1,13 @@
 GIT
+  remote: https://github.com/RedbeardTheNinja/MastodonCustomFeeds.git
+  revision: 9dcd53b54d969bdf3bb877cee3ba11a42cbb18df
+  branch: main
+  specs:
+    mastodon-custom-feeds (0.1.0)
+      rails (>= 7.2)
+      sidekiq (>= 7)
+
+GIT
   remote: https://github.com/mastodon/webpush.git
   revision: 9631ac63045cfabddacc69fc06e919b4c13eb913
   ref: 9631ac63045cfabddacc69fc06e919b4c13eb913
@@ -1002,6 +1011,7 @@ DEPENDENCIES
   lograge (~> 0.12)
   mail (~> 2.8)
   mario-redis-lock (~> 1.2)
+  mastodon-custom-feeds!
   memory_profiler
   mime-types (~> 3.7.0)
   mutex_m
