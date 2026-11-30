@@ -503,7 +503,6 @@
   "custom_feeds.heading": "Custom Feeds",
   "custom_feeds.no_feeds_hint": "Create one to filter your feed using a list.",
   "custom_feeds.no_feeds_yet": "No custom feeds yet.",
-  "custom_feeds.option.none": "None",
   "custom_feeds.overflow.no_overflow": "Stop adding new posts when full",
   "custom_feeds.overflow.oldest_first": "Remove oldest posts first",
   "custom_feeds.phase.algorithm.add": "Choose algorithm…",

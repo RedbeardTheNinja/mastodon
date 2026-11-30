@@ -1,4 +1,13 @@
 GIT
+  remote: https://github.com/RedbeardTheNinja/MastodonCustomFeeds.git
+  revision: 3302c8a9e50f299b120f576f81c0e82ad6b7e0b5
+  branch: main
+  specs:
+    mastodon-custom-feeds (0.1.0)
+      rails (>= 7.2)
+      sidekiq (>= 7)
+
+GIT
   remote: https://github.com/mastodon/webpush.git
   revision: 9631ac63045cfabddacc69fc06e919b4c13eb913
   ref: 9631ac63045cfabddacc69fc06e919b4c13eb913
@@ -6,13 +15,6 @@ GIT
     webpush (1.1.0)
       hkdf (~> 0.2)
       jwt (~> 2.0)
-
-PATH
-  remote: ../MastodonCustomFeeds
-  specs:
-    mastodon-custom-feeds (0.1.0)
-      rails (>= 7.2)
-      sidekiq (>= 7)
 
 GEM
   remote: https://rubygems.org/

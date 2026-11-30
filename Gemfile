@@ -3,7 +3,7 @@
 source 'https://rubygems.org'
 ruby '>= 3.2.0', '< 3.5.0'
 
-gem 'mastodon-custom-feeds', path: '../MastodonCustomFeeds', require: 'mastodon_custom_feeds'
+gem 'mastodon-custom-feeds', github: 'RedbeardTheNinja/MastodonCustomFeeds', branch: 'main', require: 'mastodon_custom_feeds'
 
 gem 'propshaft'
 gem 'puma', '~> 7.0'

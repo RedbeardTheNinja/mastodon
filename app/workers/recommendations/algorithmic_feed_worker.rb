@@ -20,7 +20,7 @@ module Recommendations
       algo       = algo_klass.new(account)
 
       options    = algo_step.options.with_indifferent_access
-      candidates = CustomFeeds::FeedManager.instance.dequeue_pending(
+      candidates = Recommendations::AlgorithmicFeedType.new.dequeue(
         config.list_id,
         limit: options.fetch(:batch_size, 100).to_i,
         max_age_hours: options.fetch(:max_pending_age_hours, 48).to_i
@@ -41,7 +41,7 @@ module Recommendations
           Rails.logger.info do
             "AlgorithmicFeedWorker: config=#{config_id} skipped (min_signals: need #{required}, have #{actual})"
           end
-          candidates.size.times { CustomFeeds::Metrics.record_algo_candidate(result: 'filtered_min_signals') }
+          candidates.size.times { Recommendations::Metrics.record_algo_candidate(result: 'filtered_min_signals') }
           return
         end
       end
@@ -56,14 +56,14 @@ module Recommendations
       before_filter = scored.size
       scored = apply_algorithmic_filters(scored, config)
       filtered_score = before_filter - scored.size
-      filtered_score.times { CustomFeeds::Metrics.record_algo_candidate(result: 'filtered_score') }
+      filtered_score.times { Recommendations::Metrics.record_algo_candidate(result: 'filtered_score') }
 
       Rails.logger.debug do
         "AlgorithmicFeedWorker: config=#{config_id} score_filter removed=#{filtered_score} remaining=#{scored.size}"
       end
 
       # Emit score histogram for posts that passed the score threshold and reach the pipeline.
-      scored.each { |r| CustomFeeds::Metrics.record_algo_score(score: r[:score]) }
+      scored.each { |r| Recommendations::Metrics.record_algo_score(score: r[:score]) }
 
       # Run standard pipeline filters as a final gate before promotion
       pipeline = CustomFeeds::Pipeline.new(config)
@@ -72,13 +72,13 @@ module Recommendations
       scored.each do |result|
         if pipeline.passes_filters?(result[:status], account)
           CustomFeeds::FeedManager.instance.push_and_stream(config, result[:status])
-          CustomFeeds::Metrics.record_algo_candidate(result: 'promoted')
+          Recommendations::Metrics.record_algo_candidate(result: 'promoted')
           promoted_count += 1
           Rails.logger.debug do
             "AlgorithmicFeedWorker: config=#{config_id} promoted status=#{result[:status].id} score=#{result[:score].round(4)}"
           end
         else
-          CustomFeeds::Metrics.record_algo_candidate(result: 'filtered_pipeline')
+          Recommendations::Metrics.record_algo_candidate(result: 'filtered_pipeline')
           filtered_pipeline_count += 1
         end
       end

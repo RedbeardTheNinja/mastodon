@@ -21,19 +21,19 @@ module Recommendations
 
       original.tags.each do |tag|
         upsert_signal(account, 'tag', tag.name.downcase, weight * Recommendations::SignalConfig.signal_weight('tag'))
-        CustomFeeds::Metrics.record_signal(signal_type: 'tag', interaction_type: interaction_type)
+        Recommendations::Metrics.record_signal(signal_type: 'tag', interaction_type: interaction_type)
         tag_count += 1
       end
 
       upsert_signal(account, 'account', original.account_id.to_s, weight)
-      CustomFeeds::Metrics.record_signal(signal_type: 'account', interaction_type: interaction_type)
+      Recommendations::Metrics.record_signal(signal_type: 'account', interaction_type: interaction_type)
 
       # Only record domain signals for remote accounts — local accounts all share
       # the same server, so the domain is not a meaningful cross-account signal.
       if original.account.domain.present?
         upsert_signal(account, 'domain', original.account.domain,
                       weight * Recommendations::SignalConfig.signal_weight('domain_multiplier'))
-        CustomFeeds::Metrics.record_signal(signal_type: 'domain', interaction_type: interaction_type)
+        Recommendations::Metrics.record_signal(signal_type: 'domain', interaction_type: interaction_type)
       end
 
       # Extract keyphrases from post body
@@ -46,7 +46,7 @@ module Recommendations
         ).each do |phrase|
           upsert_signal(account, 'text_phrase', phrase,
                         weight * Recommendations::SignalConfig.signal_weight('text_phrase'))
-          CustomFeeds::Metrics.record_signal(signal_type: 'text_phrase', interaction_type: interaction_type)
+          Recommendations::Metrics.record_signal(signal_type: 'text_phrase', interaction_type: interaction_type)
           text_phrase_count += 1
         end
       end
@@ -61,7 +61,7 @@ module Recommendations
         ).each do |phrase|
           upsert_signal(account, 'alt_text_phrase', phrase,
                         weight * Recommendations::SignalConfig.signal_weight('alt_text_phrase'))
-          CustomFeeds::Metrics.record_signal(signal_type: 'alt_text_phrase', interaction_type: interaction_type)
+          Recommendations::Metrics.record_signal(signal_type: 'alt_text_phrase', interaction_type: interaction_type)
           alt_phrase_count += 1
         end
       end

@@ -19,7 +19,7 @@ RSpec.describe Mastodon::SidekiqJobTimingMiddleware do
       run('CustomFeeds::TimeBasedRemovalWorker')
 
       expect(client).to have_received(:send_json).with(
-        type: 'custom_feed',
+        type: 'recommendations',
         metric: 'job_last_run',
         job_name: 'CustomFeeds::TimeBasedRemovalWorker',
         result: 'success',

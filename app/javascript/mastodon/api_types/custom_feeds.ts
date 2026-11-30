@@ -1,14 +1,16 @@
 // See app/serializers/rest/custom_feed_config_serializer.rb
 
-export type CustomFeedType = 'standard' | 'algorithmic';
-
-export type CustomFeedPhase =
+export type BuiltInCustomFeedPhase =
   | 'source'
   | 'filter'
-  | 'algorithm'
-  | 'algorithmic_filter'
   | 'removal_strategy'
   | 'overflow_strategy';
+
+// Feed types registered by host apps may add their own phases.
+export type CustomFeedPhase = BuiltInCustomFeedPhase | (string & {});
+
+// 'standard' is built in; host apps may register more (see extensions.ts).
+export type CustomFeedType = 'standard' | (string & {});
 
 export interface ApiCustomFeedStepJSON {
   id: string;

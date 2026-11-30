@@ -72,19 +72,3 @@
       interval: 1 day
       class: Scheduler::Fasp::FollowRecommendationCleanupScheduler
       queue: scheduler
-    custom_feeds_pull_sources:
-      every: '5m'
-      class: CustomFeeds::SchedulePullSourcesWorker
-      queue: scheduler
-    custom_feeds_time_based_removal:
-      every: '5m'
-      class: CustomFeeds::TimeBasedRemovalWorker
-      queue: scheduler
-    recommendations_algorithmic_feeds:
-      every: '5m'
-      class: Recommendations::ScheduleAlgorithmicFeedsWorker
-      queue: scheduler
-    custom_feeds_stats_collector:
-      every: '5m'
-      class: CustomFeeds::StatsCollectorWorker
-      queue: scheduler

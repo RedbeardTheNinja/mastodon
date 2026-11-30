@@ -9,7 +9,8 @@ const messages = defineMessages({
   },
   minScoreHint: {
     id: 'custom_feeds.step_options.min_score_hint',
-    defaultMessage: 'Candidates with a score below this threshold are discarded. Higher values mean stricter selection.',
+    defaultMessage:
+      'Candidates with a score below this threshold are discarded. Higher values mean stricter selection.',
   },
   topKLabel: {
     id: 'custom_feeds.step_options.top_k_label',
@@ -17,7 +18,8 @@ const messages = defineMessages({
   },
   topKHint: {
     id: 'custom_feeds.step_options.top_k_hint',
-    defaultMessage: 'Only promote the top N highest-scoring candidates each time the algorithm runs.',
+    defaultMessage:
+      'Only promote the top N highest-scoring candidates each time the algorithm runs.',
   },
   minSignalsLabel: {
     id: 'custom_feeds.step_options.min_signals_label',
@@ -25,7 +27,8 @@ const messages = defineMessages({
   },
   minSignalsHint: {
     id: 'custom_feeds.step_options.min_signals_hint',
-    defaultMessage: 'Wait until this many interactions have been recorded before starting to promote posts.',
+    defaultMessage:
+      'Wait until this many interactions have been recorded before starting to promote posts.',
   },
 });
 
@@ -35,13 +38,18 @@ interface Props {
   onChange: (opts: Record<string, unknown>) => void;
 }
 
-export const AlgorithmicFilterOptions: React.FC<Props> = ({ stepType, options, onChange }) => {
+export const AlgorithmicFilterOptions: React.FC<Props> = ({
+  stepType,
+  options,
+  onChange,
+}) => {
   const intl = useIntl();
 
   const handleNumberChange = useCallback(
-    (key: string, fallback: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      onChange({ ...options, [key]: parseFloat(e.target.value) || fallback });
-    },
+    (key: string, fallback: number) =>
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        onChange({ ...options, [key]: parseFloat(e.target.value) || fallback });
+      },
     [options, onChange],
   );
 
@@ -51,7 +59,9 @@ export const AlgorithmicFilterOptions: React.FC<Props> = ({ stepType, options, o
       <div className='step-options'>
         <label className='step-options__label'>
           {intl.formatMessage(messages.minScoreLabel)}
-          <span className='step-options__hint'>{intl.formatMessage(messages.minScoreHint)}</span>
+          <span className='step-options__hint'>
+            {intl.formatMessage(messages.minScoreHint)}
+          </span>
           <input
             type='number'
             className='step-options__input'
@@ -71,7 +81,9 @@ export const AlgorithmicFilterOptions: React.FC<Props> = ({ stepType, options, o
       <div className='step-options'>
         <label className='step-options__label'>
           {intl.formatMessage(messages.topKLabel)}
-          <span className='step-options__hint'>{intl.formatMessage(messages.topKHint)}</span>
+          <span className='step-options__hint'>
+            {intl.formatMessage(messages.topKHint)}
+          </span>
           <input
             type='number'
             className='step-options__input'
@@ -91,7 +103,9 @@ export const AlgorithmicFilterOptions: React.FC<Props> = ({ stepType, options, o
       <div className='step-options'>
         <label className='step-options__label'>
           {intl.formatMessage(messages.minSignalsLabel)}
-          <span className='step-options__hint'>{intl.formatMessage(messages.minSignalsHint)}</span>
+          <span className='step-options__hint'>
+            {intl.formatMessage(messages.minSignalsHint)}
+          </span>
           <input
             type='number'
             className='step-options__input'

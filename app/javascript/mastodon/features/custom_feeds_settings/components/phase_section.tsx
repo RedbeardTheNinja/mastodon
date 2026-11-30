@@ -6,8 +6,8 @@ import type { MessageDescriptor } from 'react-intl';
 import DeleteIcon from '@/material-icons/400-24px/delete.svg?react';
 import { Icon } from 'mastodon/components/icon';
 
-import { AlgorithmOptions } from './step_options/algorithm_options';
-import { AlgorithmicFilterOptions } from './step_options/algorithmic_filter_options';
+import { renderStepOptions } from '../extensions';
+
 import { BlockedTagsOptions } from './step_options/blocked_tags_options';
 import { FriendsLikedOptions } from './step_options/friends_liked_options';
 import { OnInteractionOptions } from './step_options/on_interaction_options';
@@ -57,6 +57,8 @@ const StepOptionsForm = ({
   options: Record<string, unknown>;
   onChange: (opts: Record<string, unknown>) => void;
 }) => {
+  const extension = renderStepOptions({ stepType, options, onChange });
+  if (extension) return extension;
   if (stepType === 'remote_tag_timeline') {
     return <RemoteTagTimelineOptions options={options} onChange={onChange} />;
   }
@@ -76,22 +78,6 @@ const StepOptionsForm = ({
   }
   if (stepType === 'time_based') {
     return <TimeBasedOptions options={options} onChange={onChange} />;
-  }
-  if (stepType === 'affinity_score') {
-    return <AlgorithmOptions options={options} onChange={onChange} />;
-  }
-  if (
-    stepType === 'min_score' ||
-    stepType === 'top_k_per_batch' ||
-    stepType === 'min_signals'
-  ) {
-    return (
-      <AlgorithmicFilterOptions
-        stepType={stepType}
-        options={options}
-        onChange={onChange}
-      />
-    );
   }
   return null;
 };

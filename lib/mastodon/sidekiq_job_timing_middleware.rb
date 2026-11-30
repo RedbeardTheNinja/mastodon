@@ -27,7 +27,7 @@ class Mastodon::SidekiqJobTimingMiddleware
   private
 
   def report(job_name, result)
-    client.send_json(type: 'custom_feed', metric: 'job_last_run', job_name: job_name, result: result, value: Time.now.to_f)
+    client.send_json(type: 'recommendations', metric: 'job_last_run', job_name: job_name, result: result, value: Time.now.to_f)
   rescue => e
     # A metrics outage must never fail or retry the job itself.
     warn "SidekiqJobTimingMiddleware: #{e.class}: #{e.message}"

@@ -21,16 +21,21 @@ export const createCustomFeed = createDataLoadingThunk(
   ({
     listId,
     feedType = 'standard',
+    pullCadenceMinutes,
     steps,
   }: {
     listId: string;
     feedType?: CustomFeedType;
+    pullCadenceMinutes?: number;
     steps: ApiCustomFeedStepInputJSON[];
   }) =>
     apiCreateCustomFeed({
       list_id: listId,
       feed_type: feedType,
       enabled: true,
+      ...(pullCadenceMinutes !== undefined
+        ? { pull_cadence_minutes: pullCadenceMinutes }
+        : {}),
       steps,
     }),
 );
@@ -39,20 +44,20 @@ export const updateCustomFeed = createDataLoadingThunk(
   'customFeeds/update',
   ({
     id,
-    enabled,
     feed_type,
+    enabled,
     pull_cadence_minutes,
     steps,
   }: {
     id: string;
-    enabled?: boolean;
     feed_type?: CustomFeedType;
+    enabled?: boolean;
     pull_cadence_minutes?: number;
     steps?: ApiCustomFeedStepInputJSON[];
   }) =>
     apiUpdateCustomFeed(id, {
-      ...(enabled !== undefined ? { enabled } : {}),
       ...(feed_type !== undefined ? { feed_type } : {}),
+      ...(enabled !== undefined ? { enabled } : {}),
       ...(pull_cadence_minutes !== undefined ? { pull_cadence_minutes } : {}),
       ...(steps !== undefined ? { steps } : {}),
     }),

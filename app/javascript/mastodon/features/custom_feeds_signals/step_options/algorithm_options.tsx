@@ -9,7 +9,8 @@ const messages = defineMessages({
   },
   batchSizeHint: {
     id: 'custom_feeds.step_options.algorithm_batch_size_hint',
-    defaultMessage: 'How many pending candidates to score and evaluate each time the algorithm runs.',
+    defaultMessage:
+      'How many pending candidates to score and evaluate each time the algorithm runs.',
   },
   maxAgeLabel: {
     id: 'custom_feeds.step_options.algorithm_max_age_label',
@@ -30,7 +31,7 @@ export const AlgorithmOptions: React.FC<Props> = ({ options, onChange }) => {
   const intl = useIntl();
 
   const batchSize = Number(options.batch_size ?? 100);
-  const maxAge    = Number(options.max_pending_age_hours ?? 48);
+  const maxAge = Number(options.max_pending_age_hours ?? 48);
 
   const handleBatchSize = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -41,7 +42,10 @@ export const AlgorithmOptions: React.FC<Props> = ({ options, onChange }) => {
 
   const handleMaxAge = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      onChange({ ...options, max_pending_age_hours: parseInt(e.target.value, 10) || 48 });
+      onChange({
+        ...options,
+        max_pending_age_hours: parseInt(e.target.value, 10) || 48,
+      });
     },
     [options, onChange],
   );
@@ -50,7 +54,9 @@ export const AlgorithmOptions: React.FC<Props> = ({ options, onChange }) => {
     <div className='step-options'>
       <label className='step-options__label'>
         {intl.formatMessage(messages.batchSizeLabel)}
-        <span className='step-options__hint'>{intl.formatMessage(messages.batchSizeHint)}</span>
+        <span className='step-options__hint'>
+          {intl.formatMessage(messages.batchSizeHint)}
+        </span>
         <input
           type='number'
           className='step-options__input'
@@ -63,7 +69,9 @@ export const AlgorithmOptions: React.FC<Props> = ({ options, onChange }) => {
 
       <label className='step-options__label'>
         {intl.formatMessage(messages.maxAgeLabel)}
-        <span className='step-options__hint'>{intl.formatMessage(messages.maxAgeHint)}</span>
+        <span className='step-options__hint'>
+          {intl.formatMessage(messages.maxAgeHint)}
+        </span>
         <input
           type='number'
           className='step-options__input'

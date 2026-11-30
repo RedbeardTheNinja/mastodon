@@ -18,6 +18,8 @@ import { ColumnHeader } from 'mastodon/components/column_header';
 import { Icon } from 'mastodon/components/icon';
 import { LoadingIndicator } from 'mastodon/components/loading_indicator';
 
+import './signals.scss';
+
 const messages = defineMessages({
   heading: {
     id: 'custom_feeds.signals.heading',
