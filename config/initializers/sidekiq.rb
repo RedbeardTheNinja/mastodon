@@ -26,6 +26,12 @@ Sidekiq.configure_server do |config|
   if ENV['MASTODON_PROMETHEUS_EXPORTER_ENABLED'] == 'true'
     require 'prometheus_exporter'
     require 'prometheus_exporter/instrumentation'
+    require_relative '../../lib/mastodon/sidekiq_job_timing_middleware'
+
+    # Last-run time of each CustomFeeds/Recommendations job, so stalled scheduled jobs show up
+    config.server_middleware do |chain|
+      chain.add Mastodon::SidekiqJobTimingMiddleware
+    end
 
     if ENV['MASTODON_PROMETHEUS_EXPORTER_LOCAL'] == 'true'
       config.on :startup do

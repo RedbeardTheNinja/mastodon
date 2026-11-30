@@ -52,6 +52,10 @@ module Mastodon
           'custom_feed_pg_table_bytes',
           'PostgreSQL total relation size (table + indexes) for custom feed tables'
         )
+        @job_last_run = ::PrometheusExporter::Metric::Gauge.new(
+          'custom_feed_job_last_run_timestamp_seconds',
+          'Unix time a CustomFeeds or Recommendations job last finished, by job and result'
+        )
       end
 
       def type
@@ -78,13 +82,15 @@ module Mastodon
           @redis_count.observe(obj['value'].to_i, 'feed_type' => obj['feed_type'])
         when 'pg_table_bytes'
           @pg_table_bytes.observe(obj['value'].to_i, 'table_name' => obj['table'])
+        when 'job_last_run'
+          @job_last_run.observe(obj['value'].to_f, 'job_name' => obj['job_name'], 'result' => obj['result'])
         end
       end
 
       def metrics
         [@inserts, @algo_candidates, @signals, @algo_score,
          @pull_source_fetched, @pull_source_runs,
-         @redis_memory, @redis_count, @pg_table_bytes]
+         @redis_memory, @redis_count, @pg_table_bytes, @job_last_run]
       end
     end
   end
