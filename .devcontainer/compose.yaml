@@ -6,6 +6,7 @@ services:
       dockerfile: .devcontainer/Dockerfile
     volumes:
       - ..:/workspaces/mastodon:cached
+      - ../../MastodonCustomFeeds:/workspaces/MastodonCustomFeeds:cached
     environment:
       RAILS_ENV: development
       NODE_ENV: development

@@ -3,7 +3,23 @@
 module Recommendations
   module Algorithms
     class Base
-      include CustomFeeds::Registerable
+      @registry = {}
+
+      class << self
+        def registry
+          return @registry if instance_variable_defined?(:@registry)
+
+          superclass.registry
+        end
+
+        def key
+          raise NotImplementedError, "#{name} must implement .key"
+        end
+
+        def register!
+          registry[key] = self
+        end
+      end
 
       # @param [Account] account — the account who owns the feed
       def initialize(account)

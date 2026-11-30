@@ -446,36 +446,37 @@ namespace :dev do
     end
   end
 
-  desc 'Seed test custom feeds (New To Me + Algorithmic) for the admin account. Safe to run multiple times.'
+  desc 'Seed test custom feeds for the admin account. Safe to run multiple times. ' \
+       'Seeds New To Me, remote tag, remote public, and algorithmic feeds.'
   task seed_custom_feeds: :environment do
     admin_user = User.find_by(email: 'admin@localhost') || User.admins.first
     abort 'Could not find admin user. Run bin/setup first.' unless admin_user
 
     admin_account = admin_user.account
-
-    # Keep the admin feed active so signed_in_recently? guards pass
     admin_user.update!(current_sign_in_at: Time.now.utc)
 
     Chewy.strategy(:mastodon) do
       cf_manager = CustomFeeds::FeedManager.instance
 
       # -----------------------------------------------------------------------
-      # Part 1: Standard "New To Me" feed
-      # Filters out posts the admin has already interacted with.
-      # Removal strategy: remove on any interaction.
+      # 1. New To Me feed
+      #    Source: followed accounts (home feed delivery path)
+      #    Filter: hide posts already interacted with
+      #    Removal: remove on favourite / boost / reply
+      #    Overflow: drop oldest posts first
       # -----------------------------------------------------------------------
 
       ntm_poster = Account.create_with(
-        username: 'new_to_me_demo',
-        display_name: 'New To Me Demo Account',
-        note: 'Posts used to demonstrate the New To Me feed.'
+        username: 'ntm_demo_poster',
+        display_name: 'New To Me Demo',
+        note: 'Demo account whose posts feed the New To Me example.'
       ).find_or_create_by!(id: 11_000_000)
 
       ntm_poster_user = User.create_with(
         account_id: ntm_poster.id,
         agreement: true,
         password: SecureRandom.hex,
-        email: ENV.fetch('TEST_DATA_NTM_EMAIL', 'new_to_me_demo@localhost'),
+        email: ENV.fetch('CF_NTM_EMAIL', 'ntm_demo_poster@localhost'),
         confirmed_at: Time.now.utc,
         approved: true,
         bypass_registration_checks: true
@@ -485,12 +486,13 @@ namespace :dev do
 
       Follow.find_or_create_by!(account: admin_account, target_account: ntm_poster)
 
-      ntm_list = List.create_with(title: 'New To Me').find_or_create_by!(account: admin_account, title: 'New To Me')
+      ntm_list = List.create_with(title: 'New To Me')
+        .find_or_create_by!(account: admin_account, title: 'New To Me')
 
       ntm_config = CustomFeedConfig.find_or_create_by!(list: ntm_list, account: admin_account) do |c|
         c.enabled = true
-        c.feed_type = 'standard'
       end
+
       [
         { phase: 'source',            step_type: 'followed_posts',   position: 0, options: {} },
         { phase: 'filter',            step_type: 'interacted_posts', position: 0, options: {} },
@@ -498,44 +500,117 @@ namespace :dev do
         { phase: 'overflow_strategy', step_type: 'oldest_first',     position: 0, options: {} },
       ].each do |attrs|
         CustomFeedStep.find_or_create_by!(
-          custom_feed_config: ntm_config, phase: attrs[:phase], step_type: attrs[:step_type]
-        ) { |s| s.position = attrs[:position]; s.options = attrs[:options] }
+          custom_feed_config: ntm_config,
+          phase: attrs[:phase],
+          step_type: attrs[:step_type]
+        ) do |s|
+          s.position = attrs[:position]
+          s.options = attrs[:options]
+        end
       end
+
       ListAccount.find_or_create_by!(list: ntm_list, account: ntm_poster)
 
-      plain_post = Status.create_with(
-        text: 'This is a plain text post that will appear in your New To Me feed. Try liking it — it should disappear!',
-        account: ntm_poster, visibility: :public
-      ).find_or_create_by!(id: 11_000_000)
+      ntm_posts = [
+        Status.create_with(
+          text: 'This is a plain text post that will appear in your New To Me feed. ' \
+                'Try liking it — it should disappear!',
+          account: ntm_poster,
+          visibility: :public
+        ).find_or_create_by!(id: 11_000_000),
 
-      tagged_post = Status.create_with(
-        text: 'This post has hashtags. #NewToMe #Mastodon #FediDev',
-        account: ntm_poster, visibility: :public
-      ).find_or_create_by!(id: 11_000_001)
-      ProcessHashtagsService.new.call(tagged_post)
+        Status.create_with(
+          text: 'This post has hashtags. #NewToMe #Mastodon #FediDev',
+          account: ntm_poster,
+          visibility: :public
+        ).find_or_create_by!(id: 11_000_001),
 
-      cw_post = Status.create_with(
-        text: 'The content behind this CW is perfectly safe.',
-        spoiler_text: 'New To Me feed test — click to expand',
-        account: ntm_poster, visibility: :public
-      ).find_or_create_by!(id: 11_000_002)
+        Status.create_with(
+          text: 'The content behind this CW is perfectly safe.',
+          spoiler_text: 'New To Me feed test — click to expand',
+          account: ntm_poster,
+          visibility: :public
+        ).find_or_create_by!(id: 11_000_002),
 
-      unlisted_post = Status.create_with(
-        text: 'Unlisted post — still eligible for New To Me.',
-        account: ntm_poster, visibility: :unlisted
-      ).find_or_create_by!(id: 11_000_003)
+        Status.create_with(
+          text: 'Unlisted post — still eligible for New To Me.',
+          account: ntm_poster,
+          visibility: :unlisted
+        ).find_or_create_by!(id: 11_000_003),
 
-      [plain_post, tagged_post, cw_post, unlisted_post].each { |s| cf_manager.push(ntm_config, s) }
+        Status.create_with(
+          text: 'Another demo post. The New To Me feed works with any number of posts in the queue.',
+          account: ntm_poster,
+          visibility: :public
+        ).find_or_create_by!(id: 11_000_004),
+      ]
+
+      ntm_posts.select { |s| s.text.include?('#') }.each { |s| ProcessHashtagsService.new.call(s) }
+      ntm_posts.each { |s| cf_manager.push(ntm_config, s) }
 
       ntm_size = RedisConnection.with { |r| r.zcard(cf_manager.key(ntm_list.id)) }
-      puts "\n=== New To Me (standard feed) ==="
-      puts "  List     ##{ntm_list.id} '#{ntm_list.title}'"
-      puts "  Config   ##{ntm_config.id}"
-      puts "  Feed     #{ntm_size} posts in Redis"
-      puts "  URL      http://localhost:3000/lists/#{ntm_list.id}"
+      puts "\n=== New To Me feed ==="
+      puts "  List   ##{ntm_list.id}   '#{ntm_list.title}'"
+      puts "  Config ##{ntm_config.id}"
+      puts "  Feed   #{ntm_size} posts in Redis"
+      puts "  URL    http://localhost:3000/web/lists/#{ntm_list.id}"
 
       # -----------------------------------------------------------------------
-      # Part 2: Algorithmic feed
+      # 2. Remote tag feed
+      #    Pull source: #mastodon tag from fosstodon.org, refreshed every 15 min
+      # -----------------------------------------------------------------------
+
+      tag_list = List.create_with(title: 'Remote: #mastodon')
+        .find_or_create_by!(account: admin_account, title: 'Remote: #mastodon')
+
+      tag_config = CustomFeedConfig.find_or_create_by!(list: tag_list, account: admin_account) do |c|
+        c.enabled              = true
+        c.pull_cadence_minutes = 15
+      end
+
+      CustomFeedStep.find_or_create_by!(
+        custom_feed_config: tag_config,
+        phase: 'source',
+        step_type: 'remote_tag_timeline'
+      ) do |s|
+        s.position = 0
+        s.options  = { 'tags' => ['mastodon'], 'domains' => ['fosstodon.org'], 'limit_per_run' => 40 }
+      end
+
+      puts "\n=== Remote tag feed ==="
+      puts "  List   ##{tag_list.id}   '#{tag_list.title}'"
+      puts "  Config ##{tag_config.id}"
+      puts '  Note   Pull source — run the pull worker to populate'
+
+      # -----------------------------------------------------------------------
+      # 3. Remote public feed
+      #    Pull source: local timeline of fosstodon.org, refreshed every 30 min
+      # -----------------------------------------------------------------------
+
+      pub_list = List.create_with(title: 'Remote: fosstodon.org')
+        .find_or_create_by!(account: admin_account, title: 'Remote: fosstodon.org')
+
+      pub_config = CustomFeedConfig.find_or_create_by!(list: pub_list, account: admin_account) do |c|
+        c.enabled              = true
+        c.pull_cadence_minutes = 30
+      end
+
+      CustomFeedStep.find_or_create_by!(
+        custom_feed_config: pub_config,
+        phase: 'source',
+        step_type: 'remote_public_timeline'
+      ) do |s|
+        s.position = 0
+        s.options  = { 'sources' => [{ 'domain' => 'fosstodon.org', 'local_only' => true }], 'limit_per_run' => 40 }
+      end
+
+      puts "\n=== Remote public feed ==="
+      puts "  List   ##{pub_list.id}   '#{pub_list.title}'"
+      puts "  Config ##{pub_config.id}"
+      puts '  Note   Pull source — run the pull worker to populate'
+
+      # -----------------------------------------------------------------------
+      # Algorithmic feed (fork-only)
       # Uses AffinityScore to rank candidates. The admin account has positive
       # signals for the #algorithmtest tag (seeded below), so posts carrying
       # that tag score high and should be promoted. Posts without the tag (or
@@ -631,17 +706,17 @@ namespace :dev do
       # Total signal records: 2 (min_signals is set to 2 to match)
       #
       # Expected scores:
-      #   should_show_1  tag(6.0) + account(6.0) ≈ 12.0 × time_factor  → PASS  min_score: 5.0
-      #   should_show_2  tag(6.0) + tag(0) + account(6.0) ≈ 12.0       → PASS
-      #   should_not_1   no tag match, no account match → 0.0           → FAIL
-      #   should_not_2   no tag match, no account match → 0.0           → FAIL
+      #   should_show_first  tag(6.0) + account(6.0) ≈ 12.0 × time_factor  → PASS  min_score: 5.0
+      #   should_show_second  tag(6.0) + tag(0) + account(6.0) ≈ 12.0       → PASS
+      #   should_not_first   no tag match, no account match → 0.0           → FAIL
+      #   should_not_second   no tag match, no account match → 0.0           → FAIL
 
       # Clear any stale domain signal from a previous seed run
       RecommendationSignal.where(
         account: admin_account, signal_type: 'domain', entity_id: ''
       ).delete_all
 
-      signal_base_weight = 3 * 2.0  # 3 reblogs × reblog weight
+      signal_base_weight = 3 * 2.0 # 3 reblogs × reblog weight
 
       [
         { signal_type: 'tag',     entity_id: 'algorithmtest',     weight: signal_base_weight },
@@ -649,11 +724,11 @@ namespace :dev do
       ].each do |attrs|
         RecommendationSignal.upsert(
           attrs.merge(
-            account_id:        admin_account.id,
+            account_id: admin_account.id,
             observation_count: 3,
-            last_observed_at:  Time.current,
-            created_at:        Time.current,
-            updated_at:        Time.current
+            last_observed_at: Time.current,
+            created_at: Time.current,
+            updated_at: Time.current
           ),
           on_duplicate: Arel.sql(
             'weight = EXCLUDED.weight, ' \
@@ -670,25 +745,25 @@ namespace :dev do
       # -- Posts that SHOULD be promoted (score >> threshold) -------------------
       # Tagged #algorithmtest by the known poster → high tag + account affinity.
 
-      should_show_1 = Status.create_with(
+      should_show_first = Status.create_with(
         text: '[SHOULD SHOW] High-signal post: tagged #algorithmtest by a known author. ' \
               'Score = tag_affinity + account_affinity. Should pass min_score filter.',
         account: algo_poster,
         visibility: :public
       ).find_or_create_by!(id: 12_000_100)
-      ProcessHashtagsService.new.call(should_show_1)
+      ProcessHashtagsService.new.call(should_show_first)
       # Manually attach tag in case ProcessHashtags missed the inline #tag
       algo_tag = Tag.find_or_create_by!(name: 'algorithmtest')
-      should_show_1.tags << algo_tag unless should_show_1.tags.include?(algo_tag)
+      should_show_first.tags << algo_tag unless should_show_first.tags.include?(algo_tag)
 
-      should_show_2 = Status.create_with(
+      should_show_second = Status.create_with(
         text: '[SHOULD SHOW] Another high-signal post. #algorithmtest #fedidev ' \
               'Two matching tags means even higher score.',
         account: algo_poster,
         visibility: :public
       ).find_or_create_by!(id: 12_000_101)
-      ProcessHashtagsService.new.call(should_show_2)
-      should_show_2.tags << algo_tag unless should_show_2.tags.include?(algo_tag)
+      ProcessHashtagsService.new.call(should_show_second)
+      should_show_second.tags << algo_tag unless should_show_second.tags.include?(algo_tag)
 
       # -- Posts that should NOT be promoted (score < threshold) ----------------
 
@@ -698,15 +773,15 @@ namespace :dev do
       # (zero) affinity for. Score = account_affinity alone ≈ 6.0 — which
       # actually passes. So instead we use the unknown poster with an unrelated
       # tag. Score ≈ 0.0.
-      should_not_1 = Status.create_with(
+      should_not_first = Status.create_with(
         text: '[SHOULD NOT SHOW] Unknown author, unrelated tag #unrelated. ' \
               'No signal history → score ≈ 0, fails min_score: 1.0.',
         account: unknown_poster,
         visibility: :public
       ).find_or_create_by!(id: 12_000_200)
-      ProcessHashtagsService.new.call(should_not_1)
+      ProcessHashtagsService.new.call(should_not_first)
 
-      should_not_2 = Status.create_with(
+      should_not_second = Status.create_with(
         text: '[SHOULD NOT SHOW] Unknown author, no tags. Score = 0.0.',
         account: unknown_poster,
         visibility: :public
@@ -720,8 +795,8 @@ namespace :dev do
         r.del(cf_manager.inserted_at_key(algo_list.id))
       end
 
-      should_show = [should_show_1, should_show_2]
-      should_not  = [should_not_1, should_not_2]
+      should_show = [should_show_first, should_show_second]
+      should_not  = [should_not_first, should_not_second]
 
       (should_show + should_not).each do |status|
         cf_manager.enqueue_candidate(algo_config, status)
