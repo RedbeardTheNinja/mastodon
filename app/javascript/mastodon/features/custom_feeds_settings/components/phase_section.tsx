@@ -28,9 +28,6 @@ export interface StepDraft {
   options: Record<string, unknown>;
 }
 
-// Step types that may be added more than once per phase.
-const MULTI_INSTANCE_STEP_TYPES = new Set(['remote_tag_timeline']);
-
 export interface StepOption {
   value: string;
   label: MessageDescriptor;
@@ -149,10 +146,7 @@ export const PhaseSection: React.FC<Props> = ({
   const atMax = maxSteps !== undefined && drafts.length >= maxSteps;
   const remaining = atMax
     ? []
-    : availableOptions.filter(
-        (o) =>
-          !addedTypes.has(o.value) || MULTI_INSTANCE_STEP_TYPES.has(o.value),
-      );
+    : availableOptions.filter((o) => !addedTypes.has(o.value));
 
   const handleAddChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
