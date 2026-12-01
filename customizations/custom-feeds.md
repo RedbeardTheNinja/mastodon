@@ -790,7 +790,7 @@ See `customizations/monitoring.md` for the full metric reference and Grafana das
 | `app/serializers/rest/custom_feed_config_serializer.rb`            | API serializer                                |
 | `app/serializers/rest/recommendation_signal_serializer.rb`         | Signals API serializer                        |
 | `config/initializers/custom_feeds.rb`                              | Registers all step types; wires concerns      |
-| `lib/mastodon/prometheus_exporter/custom_feeds_collector.rb`       | TypeCollector for custom feed metrics         |
+| `lib/mastodon/prometheus_exporter/standalone_collectors.rb`        | Standalone exporter entry: loads both collectors |
 | `lib/mastodon/prometheus_exporter/local_server.rb`                 | Extended: `register_collector` for dev mode   |
 
 ---
