@@ -1579,6 +1579,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_154114) do
   add_foreign_key "conversation_mutes", "accounts", name: "fk_225b4212bb", on_delete: :cascade
   add_foreign_key "conversation_mutes", "conversations", on_delete: :cascade
   add_foreign_key "custom_emoji_categories", "custom_emojis", column: "featured_emoji_id", on_delete: :nullify
+  add_foreign_key "custom_feed_configs", "accounts"
+  add_foreign_key "custom_feed_configs", "lists"
   add_foreign_key "custom_feed_pull_cursors", "custom_feed_steps"
   add_foreign_key "custom_feed_steps", "custom_feed_configs"
   add_foreign_key "custom_filter_keywords", "custom_filters", on_delete: :cascade
@@ -1647,6 +1649,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_154114) do
   add_foreign_key "quotes", "accounts", on_delete: :cascade
   add_foreign_key "quotes", "statuses", column: "quoted_status_id", on_delete: :nullify
   add_foreign_key "quotes", "statuses", on_delete: :cascade
+  add_foreign_key "recommendation_signals", "accounts"
   add_foreign_key "report_notes", "accounts", on_delete: :cascade
   add_foreign_key "report_notes", "reports", on_delete: :cascade
   add_foreign_key "reports", "accounts", column: "action_taken_by_account_id", name: "fk_bca45b75fd", on_delete: :nullify
