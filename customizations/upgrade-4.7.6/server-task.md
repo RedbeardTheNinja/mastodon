@@ -45,13 +45,27 @@ bundle config               # report any `local.*` override (there should be non
 RAILS_ENV=production bin/rails db:migrate:status | tail -15
 ```
 
-1. Confirm these migrations show `up`:
-   - `20260404000001` to `20260404000004`
-   - `20260410000005`
-   - `20260413000001`, if that column was ever added
+1. Check the custom-feeds migrations. As of 2026-11-30 the server ran `a83d49aae`,
+   whose fork migrations are numbered differently from the new branch:
+   - **Already up in production:** `20260404000001`–`06`, `20260405000001`
+     (feed_type), `20260405000002` (recommendation_signals), `20260408000001`.
+   - **What the new branch expects:**
+     - `20260404000001`–`04` (gem): already `up` by number, and their tables exist,
+       so they are skipped.
+     - `20260413000001` (gem feed_type): will run, but returns early because the
+       column exists.
+     - `20260410000005` (fork recommendation_signals): will run, but uses
+       `if_not_exists`, so it is a no-op.
 
-   These versions match the new branch, so they won't run again. If any is `down`
-   but its table already exists, **stop and report**.
+   The tables are identical between the two versions. If
+   `custom_feed_configs.feed_type` or `recommendation_signals` is missing,
+   **stop and report**.
+
+   Expected local changes on the server:
+   - `.claude/settings.local.json` is modified.
+   - `keybert-service/venv/` and `public/` media folders are untracked.
+
+   Those are fine. Report anything else.
 
 2. Run `sudo bash customizations/upgrade-4.7.6/sudo-steps.sh check` **[user]**. The
    script lives in the new branch, so give the user its contents, or have them run it
@@ -69,10 +83,15 @@ Don't continue until the backup path has been reported.
 ### 2. Get the new code
 
 ```bash
+# .claude/settings.local.json is tracked on the old branch but not on the new one;
+# save the server's copy, then put it back after switching.
+cp .claude/settings.local.json ~/settings.local.json.pre-4.7.6
 git fetch origin
+git checkout -- .claude/settings.local.json
 git checkout personal
-git reset --hard origin/personal   # only after step 0 showed a clean tree
-git log -1 --oneline               # expect "Update dev container guide…" or newer
+git reset --hard origin/personal   # only after step 0 showed no unexpected changes
+cp ~/settings.local.json.pre-4.7.6 .claude/settings.local.json
+git log -1 --oneline               # expect the newest commit on origin/personal
 ```
 
 ### 3. Ruby 4.0.10
