@@ -31,9 +31,13 @@ Thin wrapper around `PrometheusExporter::Client`. All emit methods guard with `e
 
 Sidekiq scheduler worker (queue: `scheduler`, every 5 min). Uses `SCAN` to find all `feed:custom:*` and `feed:algo:*:pending` keys, samples per-key memory via `DEBUG OBJECT`, queries PostgreSQL `pg_relation_size` for custom feed tables, and emits gauges via `CustomFeeds::Metrics`. Uses HSCAN-based iteration to avoid loading entire key sets into memory.
 
-### `lib/mastodon/prometheus_exporter/custom_feeds_collector.rb`
+### `lib/mastodon/prometheus_exporter/recommendations_collector.rb`
 
-`PrometheusExporter::Server::TypeCollector` implementation. Registered with the standalone `prometheus_exporter` process via `--type-collector`. Receives JSON metric payloads from Rails and Sidekiq processes (via `PrometheusExporter::Client`) and exposes them at `:9394/metrics`.
+`PrometheusExporter::Server::TypeCollector` for the fork's metrics (type `recommendations`): algorithmic feed candidates and scores, recommendation signals, and `custom_feed_job_last_run_timestamp_seconds`. The standard custom feed metrics (type `custom_feed`) are collected by the gem's `MastodonCustomFeeds::PrometheusCollector`.
+
+### `lib/mastodon/prometheus_exporter/standalone_collectors.rb`
+
+The file the standalone `prometheus_exporter` process loads with `--type-collector`. It requires both collectors; the exporter registers every `TypeCollector` it loads. The gem's collector is required by name, because its path under `vendor/bundle` changes with each gem revision.
 
 ### `lib/mastodon/prometheus_exporter/local_server.rb`
 
@@ -127,7 +131,7 @@ WorkingDirectory=/home/mastodon/live
 Environment=RAILS_ENV=production
 ExecStart=/home/mastodon/.rbenv/shims/bundle exec prometheus_exporter \\
   --bind 0.0.0.0 --port 9394 \\
-  --type-collector lib/mastodon/prometheus_exporter/custom_feeds_collector.rb
+  --type-collector lib/mastodon/prometheus_exporter/standalone_collectors.rb
 Restart=on-failure
 
 [Install]
