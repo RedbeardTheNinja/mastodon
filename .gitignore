@@ -73,3 +73,6 @@ docker-compose.override.yml
 
 *storybook.log
 storybook-static
+
+# Claude Code per-machine settings
+.claude/settings.local.json
