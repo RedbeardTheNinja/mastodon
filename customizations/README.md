@@ -37,17 +37,26 @@ Root-level reference document tracing the full journey of a remote post from Act
 
 ### Custom Feeds UI wiring
 
-The Custom Feeds settings page is a new React route added to the main SPA. The following files were changed to integrate it:
+The settings UI ships in the `mastodon-custom-feeds` gem. Mastodon source is patched
+only where the gem cannot hook in from outside; see the gem's `MASTODON_PATCHES.md`
+(anchors for Mastodon 5.0):
 
-| File                                                                | Change                                                                                                                                              |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/javascript/mastodon/features/navigation_panel/index.tsx`       | Added "Custom Feeds" nav link (tune icon, `/custom_feeds` route)                                                                                    |
-| `app/javascript/mastodon/features/ui/index.jsx`                     | Registered `<WrappedRoute path='/custom_feeds'>` pointing to `CustomFeedsSettings`                                                                  |
-| `app/javascript/mastodon/features/ui/util/async-components.js`      | Added `CustomFeedsSettings` async import for code-splitting                                                                                         |
-| `app/javascript/mastodon/actions/streaming.js`                      | Added `feeds.remove` streaming event handler — removes a status only from the specific list timeline (not all timelines) via `timelineDeleteStatus` |
-| `app/javascript/styles/mastodon/components.scss`                    | Added `.phase-section` styles for the custom feed step editor                                                                                       |
-| `app/javascript/styles/mastodon/forms.scss`                         | Minor `color-scheme: inherit` fix for select inputs in the feed settings form                                                                       |
-| `app/javascript/mastodon/components/form_fields/select.module.scss` | Select field stylesheet used by the custom feed form                                                                                                |
+| File                                                           | Change                                                                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Gemfile`                                                      | Adds the gem                                                                                             |
+| `app/javascript/mastodon/features/navigation_panel/index.tsx`  | "Feed Settings" link inside upstream's Custom Feeds (lists) section                                      |
+| `app/javascript/mastodon/features/ui/util/async-components.ts` | `CustomFeedsSettings` and fork-only `CustomFeedsSignals` async imports                                   |
+| `app/javascript/mastodon/features/ui/index.jsx`                | `/custom_feeds` and `/custom_feeds/signals` routes                                                       |
+| `app/javascript/mastodon/reducers/index.ts`                    | `customFeeds` reducer                                                                                    |
+| `app/javascript/mastodon/actions/streaming.js`                 | `feeds.remove` streaming event: removes a status from one list timeline only, via `timelineDeleteStatus` |
+| `app/javascript/mastodon/locales/en.json`                      | Extracted strings (`yarn i18n:extract`)                                                                  |
+
+## Upgrade runbooks
+
+| Runbook                                                      | Upgrade                                             |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| [upgrade-4.7.6/server-task.md](upgrade-4.7.6/server-task.md) | 4.6.0-alpha fork → v4.7.6 rebuild (done 2026-11-30) |
+| [upgrade-5.0.0/server-task.md](upgrade-5.0.0/server-task.md) | v4.7.6 rebuild → v5.0.0 rebuild                     |
 
 ### Development seed task (`lib/tasks/dev.rake` — `dev:seed_custom_feeds`)
 
