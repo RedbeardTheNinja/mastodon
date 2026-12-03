@@ -32,7 +32,7 @@ check() {
   local redis pg node vips ff nginx_v
   redis=$(redis_version)
   pg=$(sudo -u mastodon psql -d "$DB" -tAc 'SHOW server_version' 2>/dev/null | grep -oE '^[0-9]+(\.[0-9]+)?' || true)
-  node=$(node -v 2>/dev/null | tr -d v || true)
+  node=$(command node -v 2>/dev/null | tr -d v || true)
   vips=$(vips --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
   ff=$(ffmpeg -version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
   nginx_v=$(command nginx -v 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
@@ -41,7 +41,7 @@ check() {
   echo "== node      ${node:-missing}  (need >= 24)"
   echo "== libvips   ${vips:-missing}  (need >= 8.13)"
   echo "== ffmpeg    ${ff:-missing}  (need >= 5.1)"
-  echo "== ruby      $(sudo -u mastodon bash -lc 'cd ~/live && ruby -v' 2>/dev/null || echo unknown)  (need 4.0.10)"
+  echo "== ruby      $(sudo -u mastodon bash -lc 'cd ~/live && export PATH="$HOME/.rbenv/shims:$HOME/.rbenv/bin:$PATH" && ruby -v' 2>/dev/null || echo unknown)  (need 4.0.10)"
   echo "== nginx     ${nginx_v:-unknown}  (http2 directive change needs >= 1.25.1)"
   if curl -fsS -m 3 http://127.0.0.1:9200 >/dev/null 2>&1; then
     echo "== elasticsearch $(curl -fsS -m 3 http://127.0.0.1:9200 | grep -oP '"number"\s*:\s*"\K[^"]+')  (need 7.x)"
@@ -74,9 +74,23 @@ redis() {
   echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" \
     > /etc/apt/sources.list.d/redis.list
   apt-get update
-  apt-cache policy redis-server | head -5
+
+  # Stay on the newest 7.4.x (meets 5.0's >= 7.2, smallest step from 7.0) rather than
+  # jumping to 8.x, and pin it so a later `apt upgrade` doesn't move to 8.
+  # Capture the list first: piping apt-cache into head would SIGPIPE under pipefail.
+  local madison target
+  madison=$(apt-cache madison redis-server)
+  target=$(awk '$3 ~ /^6:7\.4\./ { print $3; exit }' <<< "$madison")
+  [[ -n $target ]] || { echo "No 7.4.x redis-server in packages.redis.io; stopping" >&2; exit 1; }
+  echo "Installing redis-server/redis-tools $target"
+  cat > /etc/apt/preferences.d/redis-7.4 <<PIN
+Package: redis redis-server redis-tools redis-sentinel
+Pin: version 6:7.4.*
+Pin-Priority: 1001
+PIN
   # Keep the local redis.conf (requirepass, bind, persistence settings) instead of the package's.
-  apt-get install -y -o Dpkg::Options::=--force-confold redis-server redis-tools
+  apt-get install -y -o Dpkg::Options::=--force-confold \
+    "redis-server=$target" "redis-tools=$target"
   systemctl restart redis-server
   sleep 2
   echo "Redis $before -> $(redis_version)"

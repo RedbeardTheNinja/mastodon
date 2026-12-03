@@ -118,7 +118,8 @@ sudo bash customizations/upgrade-5.0.0/sudo-steps.sh redis
 ```
 
 This adds Redis's apt repository (packages.redis.io) and upgrades `redis-server` in
-place. It keeps `/etc/redis/redis.conf` and backs up `/etc/redis` first. The 4.7.6
+place to the newest **7.4.x**. It also pins 7.4 in `/etc/apt/preferences.d/redis-7.4`,
+so `apt upgrade` won't jump to 8.x; delete that file to allow 8. It keeps `/etc/redis/redis.conf` and backs up `/etc/redis` first. The 4.7.6
 code keeps running against the new Redis, so the site stays up. Check that the
 script reports a version ≥ 7.2, `PONG`, and roughly the same key count as before.
 Then upgrade Node if `check` flagged it:
