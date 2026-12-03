@@ -6,6 +6,7 @@
 # Usage (as a sudoer):
 #   sudo bash sudo-steps.sh check     # read-only: versions Mastodon 5.0 needs, disk, services
 #   sudo bash sudo-steps.sh redis     # upgrade Redis to >= 7.2 from packages.redis.io (only if check says so)
+#   sudo bash sudo-steps.sh node      # upgrade Node to 24.x from NodeSource (only if check says so)
 #   sudo bash sudo-steps.sh backup    # pg_dump + redis snapshot + .env copy
 #   sudo bash sudo-steps.sh restart   # restart web, sidekiq, streaming and show status
 #   sudo bash sudo-steps.sh nginx     # optional: `http2 on;` instead of `listen ... http2` (nginx >= 1.25.1 only)
@@ -49,7 +50,7 @@ check() {
   local ok=1
   [[ -n $redis ]] && version_ge "$redis" 7.2 || { echo "!! Redis older than 7.2: run 'sudo bash $0 redis' after the backup"; ok=0; }
   [[ -n $pg ]] && version_ge "$pg" 14 || { echo "!! PostgreSQL older than 14 (or unreadable)"; ok=0; }
-  [[ -n $node ]] && version_ge "$node" 24 || { echo "!! Node older than 24"; ok=0; }
+  [[ -n $node ]] && version_ge "$node" 24 || { echo "!! Node older than 24: run 'sudo bash $0 node'"; ok=0; }
   [[ -n $vips ]] && version_ge "$vips" 8.13 || { echo "!! libvips too old or missing"; ok=0; }
   [[ -n $ff ]] && version_ge "$ff" 5.1 || { echo "!! ffmpeg too old or missing"; ok=0; }
   (( ok )) && echo "System prerequisites OK" || echo "Fix the items marked !! before step 4 of server-task.md"
@@ -81,6 +82,20 @@ redis() {
   echo "Redis $before -> $(redis_version)"
   redis-cli PING
   echo "Keys in db0: $(redis-cli DBSIZE)"
+}
+
+# Mastodon 5.0 drops Node 22. Node comes from NodeSource here, so move its repo to 24.x.
+node() {
+  need_root
+  local before; before=$(command node -v 2>/dev/null || echo none)
+  if [[ $before =~ ^v([0-9]+) ]] && (( BASH_REMATCH[1] >= 24 )); then
+    echo "Node $before already satisfies >= 24; nothing to do"; return
+  fi
+  curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource_setup.sh
+  bash /tmp/nodesource_setup.sh
+  apt-get install -y nodejs
+  corepack enable
+  echo "Node $before -> $(command node -v)"
 }
 
 backup() {
@@ -142,8 +157,9 @@ nginx() {
 case "${1:-}" in
   check) check ;;
   redis) redis ;;
+  node) node ;;
   backup) backup ;;
   restart) restart ;;
   nginx) nginx ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

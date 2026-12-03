@@ -9,8 +9,9 @@ following along by hand. Read `.claude/env-production.md` first.
 commits** (built on the dev machine as branch `rebuild/v5.0.0`). The current
 `personal` is kept as `backup/personal-pre-5.0.0`.
 
-- **Ruby:** unchanged (4.0.10). **Node:** 24 still works (`engines: >=24`), even
-  though `.nvmrc` now says 26.
+- **Ruby:** unchanged (4.0.10). **Node:** must be **24 or newer**
+  (`engines: >=24`; `.nvmrc` says 26). Production had NodeSource Node 22, which
+  5.0 no longer supports, so step 3 upgrades it.
 - **Redis:** must be **7.2 or newer**. Ubuntu 24.04 ships 7.0, so this probably
   needs an upgrade (step 3). **PostgreSQL:** 14 or newer.
 - **Migrations:** 18 pre-deployment and 2 post-deployment ones, all upstream. The
@@ -110,7 +111,7 @@ sudo bash customizations/upgrade-5.0.0/sudo-steps.sh backup
 
 Don't continue until the backup path has been reported.
 
-### 3. Redis 7.2+ [user, only if step 1 flagged it]
+### 3. Redis 7.2+ and Node 24 [user, only if step 1 flagged them]
 
 ```bash
 sudo bash customizations/upgrade-5.0.0/sudo-steps.sh redis
@@ -120,6 +121,14 @@ This adds Redis's apt repository (packages.redis.io) and upgrades `redis-server`
 place. It keeps `/etc/redis/redis.conf` and backs up `/etc/redis` first. The 4.7.6
 code keeps running against the new Redis, so the site stays up. Check that the
 script reports a version ≥ 7.2, `PONG`, and roughly the same key count as before.
+Then upgrade Node if `check` flagged it:
+
+```bash
+sudo bash customizations/upgrade-5.0.0/sudo-steps.sh node
+```
+
+The running Mastodon processes keep the Node they started with. Only the streaming
+server and the asset build use Node, and both get the new one from step 5 on.
 Then:
 
 ```bash
